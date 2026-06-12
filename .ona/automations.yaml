@@ -1,0 +1,34 @@
+tasks:
+  fetchDeps:
+    name: Install dependencies
+    description: Fetch the Zig package dependencies declared in build.zig.zon.
+    command: |
+      zig build --fetch
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    description: Compile the Zig Zap application.
+    command: |
+      zig build
+    triggeredBy:
+      - manual
+    dependsOn:
+      - fetchDeps
+
+services:
+  server:
+    name: Zig Zap Server
+    description: Run the Zig Zap web server on port 3000.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 3000 --dont-wait --admission creator_only --name "Zig Zap Server"
+        PORT=3000 zig build run
+      ready: |
+        curl -f http://localhost:3000/healthz
