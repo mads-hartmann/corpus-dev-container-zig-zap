@@ -2,8 +2,7 @@ tasks:
   fetchDeps:
     name: Install dependencies
     description: Fetch the Zig package dependencies declared in build.zig.zon.
-    command: |
-      zig build --fetch
+    command: zig build --fetch
     triggeredBy:
       - manual
       - postDevcontainerStart
@@ -12,8 +11,7 @@ tasks:
   build:
     name: Build
     description: Compile the Zap web server.
-    command: |
-      zig build
+    command: zig build
     triggeredBy:
       - manual
     dependsOn:
@@ -28,8 +26,6 @@ services:
       - postEnvironmentStart
     commands:
       start: |
-        export PORT="${PORT:-3000}"
-        ona environment port open "$PORT" --dont-wait --admission creator_only --name "server"
-        zig build run
-      ready: |
-        curl -sf "http://localhost:${PORT:-3000}/healthz"
+        ona environment port open 3000 --dont-wait --admission creator_only --name "Zap Server" --protocol http
+        PORT=3000 zig build run
+      ready: curl -fsS http://localhost:3000/healthz

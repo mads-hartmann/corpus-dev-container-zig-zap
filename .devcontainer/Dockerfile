@@ -1,24 +1,20 @@
 FROM mcr.microsoft.com/devcontainers/base:2.0.4-noble
 
-# Install Zig. Pinned to the version the source actually compiles with: the
-# project and its pinned Zap dependency use std.process.getEnvVarOwned, which
-# was removed in Zig 0.16.0, so 0.15.2 is required despite the (inconsistent)
-# minimum_zig_version in build.zig.zon. Zig has no dev container feature, so the
-# official release tarball is installed to /usr/local/zig and linked onto PATH.
+# Zap 0.11.0 uses APIs removed in Zig 0.16.0, so use its compatible release.
+ARG TARGETARCH
 ARG ZIG_VERSION=0.15.2
-RUN set -eux; \
-    apt-get update && export DEBIAN_FRONTEND=noninteractive \
-    && apt-get -y install --no-install-recommends curl xz-utils ca-certificates; \
-    arch="$(uname -m)"; \
-    case "$arch" in \
-      x86_64) ZIG_ARCH="x86_64" ;; \
-      aarch64) ZIG_ARCH="aarch64" ;; \
-      *) echo "unsupported architecture: $arch" >&2; exit 1 ;; \
-    esac; \
-    curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-${ZIG_ARCH}-linux-${ZIG_VERSION}.tar.xz" -o /tmp/zig.tar.xz; \
-    mkdir -p /usr/local/zig; \
-    tar -xJf /tmp/zig.tar.xz -C /usr/local/zig --strip-components=1; \
-    ln -sf /usr/local/zig/zig /usr/local/bin/zig; \
-    rm -f /tmp/zig.tar.xz; \
-    apt-get clean && rm -rf /var/lib/apt/lists/*; \
-    zig version
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
+    && case "${TARGETARCH}" in \
+        amd64) zig_arch="x86_64"; zig_sha="02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239" ;; \
+        arm64) zig_arch="aarch64"; zig_sha="958ed7d1e00d0ea76590d27666efbf7a932281b3d7ba0c6b01b0ff26498f667f" ;; \
+        *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
+      esac \
+    && curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-${zig_arch}-linux-${ZIG_VERSION}.tar.xz" -o /tmp/zig.tar.xz \
+    && echo "${zig_sha}  /tmp/zig.tar.xz" | sha256sum -c - \
+    && mkdir -p /opt/zig \
+    && tar -xJf /tmp/zig.tar.xz --strip-components=1 -C /opt/zig \
+    && ln -s /opt/zig/zig /usr/local/bin/zig \
+    && rm -f /tmp/zig.tar.xz \
+    && rm -rf /var/lib/apt/lists/*

@@ -1,14 +1,14 @@
 {
-	"name": "Zig Zap Corpus App",
-	"build": {
-		"context": ".",
-		"dockerfile": "Dockerfile"
-	},
-	"forwardPorts": [3000],
-	"portsAttributes": {
-		"3000": {
-			"label": "Zap Server",
-			"onAutoForward": "notify"
-		}
-	}
+  "name": "Zig Zap Corpus App",
+  "build": {
+    "context": ".",
+    "dockerfile": "Dockerfile"
+  },
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Zap Server",
+      "onAutoForward": "notify"
+    }
+  }
 }
