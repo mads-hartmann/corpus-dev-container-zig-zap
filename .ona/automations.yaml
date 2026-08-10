@@ -1,0 +1,31 @@
+tasks:
+  install-dependencies:
+    name: Install dependencies
+    description: Fetch the pinned Zig package dependencies.
+    command: zig build --fetch
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    description: Compile the Zig Zap application.
+    command: zig build
+    triggeredBy:
+      - manual
+    dependsOn:
+      - install-dependencies
+
+services:
+  zig-zap:
+    name: Zig Zap
+    description: Run the Zig Zap development server.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 3000 --admission creator_only --name "Zig Zap"
+        PORT=3000 zig build run
+      ready: curl -fsS http://localhost:3000/healthz
