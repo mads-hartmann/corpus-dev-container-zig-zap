@@ -1,0 +1,48 @@
+tasks:
+  install:
+    name: Install dependencies
+    description: Install the pinned Zig toolchain and fetch Zig package dependencies.
+    command: |
+      set -eu
+      zig_version=0.15.2
+      if ! command -v zig >/dev/null 2>&1 || [ "$(zig version)" != "$zig_version" ]; then
+        case "$(uname -m)" in
+          x86_64) zig_arch=x86_64 ;;
+          aarch64|arm64) zig_arch=aarch64 ;;
+          *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+        esac
+        temp_dir="$(mktemp -d)"
+        trap 'rm -rf "$temp_dir"' EXIT
+        curl -fsSL "https://ziglang.org/download/${zig_version}/zig-${zig_arch}-linux-${zig_version}.tar.xz" -o "$temp_dir/zig.tar.xz"
+        sudo rm -rf "/opt/zig-${zig_version}"
+        sudo mkdir -p "/opt/zig-${zig_version}"
+        sudo tar -xJf "$temp_dir/zig.tar.xz" --strip-components=1 -C "/opt/zig-${zig_version}"
+        sudo ln -sfn "/opt/zig-${zig_version}/zig" /usr/local/bin/zig
+      fi
+      zig build --fetch
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    description: Compile the Zig Zap application.
+    command: zig build
+    triggeredBy:
+      - manual
+    dependsOn:
+      - install
+
+services:
+  zap:
+    name: Zig Zap
+    description: Run the Zig Zap web server.
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
+    commands:
+      start: |
+        ona environment port open 3000 --admission creator_only --name "Zig Zap"
+        PORT=3000 zig build run
+      ready: curl -fsS http://localhost:3000/healthz
