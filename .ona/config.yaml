@@ -1,0 +1,29 @@
+tasks:
+  install:
+    name: Install dependencies
+    command: zig build --fetch
+    triggeredBy:
+      - manual
+      - postDevcontainerStart
+      - prebuild
+
+  build:
+    name: Build
+    command: zig build
+    dependsOn:
+      - install
+    triggeredBy:
+      - manual
+
+services:
+  app:
+    name: Zig Zap
+    commands:
+      start: |
+        ona environment port open 3000 --admission creator_only --name "Zig Zap"
+        exec zig build run
+      ready: |
+        curl -fsS http://localhost:3000/healthz
+    triggeredBy:
+      - manual
+      - postEnvironmentStart
