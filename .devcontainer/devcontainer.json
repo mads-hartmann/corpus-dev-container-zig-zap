@@ -1,0 +1,7 @@
+{
+  "name": "Zig Zap",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  }
+}
